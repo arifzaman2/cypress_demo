@@ -52,25 +52,17 @@ context('Cypress.Cookies', () => {
     cy.setCookie('fakeCookie', '123ABC')
   })
 
-  it('.preserveOnce() - preserve cookies by key', () => {
+  it('cy.session() - cache and restore cookies', () => {
     // normally cookies are reset after each test
     cy.getCookie('fakeCookie').should('not.be.ok')
 
-    // preserving a cookie will not clear it when
-    // the next test starts
+    // cy.session() restores the session's cookies when reused.
     cy.session('cookies', () => {
       cy.setCookie('lastCookie', '789XYZ')
     })
-    
-  })
 
-  // it('.defaults() - set defaults for all cookies', () => {
-  //   // now any cookie with the name 'session_id' will
-  //   // not be cleared before each new test runs
-  //   Cypress.Cookies.defaults({
-  //     preserve: 'session_id',
-  //   })
-  // })
+    cy.getCookie('lastCookie').should('have.property', 'value', '789XYZ')
+  })
 })
 
 context('Cypress.arch', () => {
@@ -130,32 +122,22 @@ context('Cypress.dom', () => {
   })
 })
 
-context('Cypress.env()', () => {
+context('Cypress.expose()', () => {
   beforeEach(() => {
     cy.visit('https://example.cypress.io/cypress-api')
   })
 
-  // We can set environment variables for highly dynamic values
+  // Cypress.expose() is for public, non-sensitive configuration.
+  // https://on.cypress.io/expose
+  it('Get and set public configuration values', () => {
+    expect(Cypress.expose('host')).to.eq('veronica.dev.local')
+    expect(Cypress.expose('api_server')).to.eq('http://localhost:8888/v1/')
 
-  // https://on.cypress.io/environment-variables
-  it('Get environment variables', () => {
-    // https://on.cypress.io/env
-    // set multiple environment variables
-    Cypress.env({
-      host: 'veronica.dev.local',
-      api_server: 'http://localhost:8888/v1/',
-    })
+    Cypress.expose('api_server', 'http://localhost:8888/v2/')
+    expect(Cypress.expose('api_server')).to.eq('http://localhost:8888/v2/')
 
-    // get environment variable
-    expect(Cypress.env('host')).to.eq('veronica.dev.local')
-
-    // set environment variable
-    Cypress.env('api_server', 'http://localhost:8888/v2/')
-    expect(Cypress.env('api_server')).to.eq('http://localhost:8888/v2/')
-
-    // get all environment variable
-    expect(Cypress.env()).to.have.property('host', 'veronica.dev.local')
-    expect(Cypress.env()).to.have.property('api_server', 'http://localhost:8888/v2/')
+    expect(Cypress.expose()).to.have.property('host', 'veronica.dev.local')
+    expect(Cypress.expose()).to.have.property('api_server', 'http://localhost:8888/v2/')
   })
 })
 

@@ -1,24 +1,23 @@
-version: "3.7"
 services:
-     cypress-integration: 
-          build: .
-          image: cypress_custom_image:v10.10.0
-          user: root
-          volumes:
-               - $PWD:/cypress_demo
-          command: 
-               - /bin/bash
-               - -c
-               - |
-                    echo "Running Tests"
-                    npm install
+  cypress-integration:
+    build: .
+    image: cypress_custom_image:16.5.0
+    working_dir: /cypress_demo
+    user: root
+    volumes:
+      - .:/cypress_demo
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        echo "Running Tests"
+        npm ci
 
-                    if npm test ; then
-                         echo "=====Test Succeeded======="
-                         npm run generate-report
-
-                    else
-                         echo "=====Test Failed========"
-                         npm run generate-report
-                         exit 1
-                    fi
+        if npm test; then
+          echo "=====Test Succeeded======="
+          npm run generate-report
+        else
+          echo "=====Test Failed========"
+          npm run generate-report
+          exit 1
+        fi

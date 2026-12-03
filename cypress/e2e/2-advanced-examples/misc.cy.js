@@ -5,35 +5,25 @@ context('Misc', () => {
     cy.visit('https://example.cypress.io/commands/misc')
   })
 
-  it('.end() - end the command chain', () => {
-    // https://on.cypress.io/end
-
-    // cy.end is useful when you want to end a chain of commands
-    // and force Cypress to re-query from the root element
+  it('starts a new command chain after a click', () => {
+    // Cypress starts a new chain when the next cy command is called.
     cy.get('.misc-table').within(() => {
-      // ends the current chain and yields null
-      cy.contains('Cheryl').click().end()
+      cy.contains('Cheryl').click()
 
       // queries the entire table again
       cy.contains('Charles').click()
     })
   })
 
-  it('cy.exec() - execute a system command', () => {
-    // execute a system command.
-    // so you can take actions necessary for
-    // your test outside the scope of Cypress.
-    // https://on.cypress.io/exec
-
-    // we can use Cypress.platform string to
-    // select appropriate command
-    // https://on.cypress/io/platform
+  it('cy.task() - run Node.js work outside the browser', () => {
+    // Use cy.task() for filesystem and process work in the Cypress Node process.
+    // https://on.cypress.io/task
     cy.log(`Platform ${Cypress.platform} architecture ${Cypress.arch}`)
 
     // on CircleCI Windows build machines we have a failure to run bash shell
     // https://github.com/cypress-io/cypress/issues/5169
-    // so skip some of the tests by passing flag "--env circle=true"
-    const isCircleOnWindows = Cypress.platform === 'win32' && Cypress.env('circle')
+    // so skip some of the tests by passing flag "--expose circle=true"
+    const isCircleOnWindows = Cypress.platform === 'win32' && Cypress.expose('circle')
 
     if (isCircleOnWindows) {
       cy.log('Skipping test on CircleCI')
@@ -41,9 +31,9 @@ context('Misc', () => {
       return
     }
 
-    // cy.exec problem on Shippable CI
+    // cy.task() can also be skipped on Shippable CI
     // https://github.com/cypress-io/cypress/issues/6718
-    const isShippable = Cypress.platform === 'linux' && Cypress.env('shippable')
+    const isShippable = Cypress.platform === 'linux' && Cypress.expose('shippable')
 
     if (isShippable) {
       cy.log('Skipping test on ShippableCI')
@@ -51,19 +41,9 @@ context('Misc', () => {
       return
     }
 
-    cy.exec('echo Jane Lane')
-      .its('stdout').should('contain', 'Jane Lane')
-
-    if (Cypress.platform === 'win32') {
-      cy.exec('print cypress.config.js')
-        .its('stderr').should('be.empty')
-    } else {
-      cy.exec('cat cypress.config.js')
-        .its('stderr').should('be.empty')
-
-      cy.exec('pwd')
-        .its('code').should('eq', 0)
-    }
+    cy.task('echo', 'Jane Lane').should('eq', 'Jane Lane')
+    cy.task('readProjectConfig').should('contain', 'defineConfig')
+    cy.task('workingDirectory').should('eq', Cypress.config('projectRoot'))
   })
 
   it('cy.focused() - get the DOM element that has focus', () => {
